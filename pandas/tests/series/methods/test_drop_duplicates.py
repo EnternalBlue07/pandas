@@ -70,6 +70,31 @@ def test_drop_duplicates_no_duplicates(any_numpy_dtype, keep, values):
     assert result_dropped is not tc
 
 
+@pytest.mark.parametrize(
+    "dtype, value",
+    [
+        ("int64[pyarrow]", 2**53),
+        ("uint64[pyarrow]", 2**53),
+        ("int64[pyarrow]", 2**63 - 2),
+        ("uint64[pyarrow]", 2**64 - 2),
+    ],
+)
+@pytest.mark.parametrize(
+    "keep, expected",
+    [
+        ("first", [False, False, False, True, True, False]),
+        ("last", [True, False, True, False, False, False]),
+        (False, [True, False, True, True, True, False]),
+    ],
+)
+def test_drop_duplicates_arrow_large_integers(dtype, value, keep, expected):
+    pytest.importorskip("pyarrow")
+    ser = pd.Series([value, value + 1, None, value, None, 0], dtype=dtype)
+    expected = pd.Series(expected)
+    tm.assert_series_equal(ser.duplicated(keep=keep), expected)
+    tm.assert_series_equal(ser.drop_duplicates(keep=keep), ser[~expected])
+
+
 class TestSeriesDropDuplicates:
     @pytest.fixture(
         params=["int_", "uint", "float64", "str_", "timedelta64[h]", "datetime64[D]"]
