@@ -1,0 +1,27 @@
+name: Mission 001 - Arrow regression validation
+on:
+  push:
+    branches:
+      - validation/73188-arrow-regression
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pixi
+        with:
+          environment: py315
+      - name: Build pandas from source
+        run: pixi run --environment py315 build-pandas
+      - name: Confirm dependencies
+        run: pixi run --environment py315 python -c "import pandas, pyarrow, numpy; print(pandas.__version__, pyarrow.__version__, numpy.__version__)"
+      - name: Run new regression cases
+        run: pixi run --environment py315 python -m pytest -v pandas/tests/series/methods/test_drop_duplicates.py -k test_drop_duplicates_arrow_large_integers
+      - name: Run existing Series duplicate tests
+        run: pixi run --environment py315 python -m pytest -q pandas/tests/series/methods/test_drop_duplicates.py
