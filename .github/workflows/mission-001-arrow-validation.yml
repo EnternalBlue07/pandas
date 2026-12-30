@@ -14,6 +14,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Fetch upstream pandas release tags
+        run: git fetch --force https://github.com/pandas-dev/pandas.git '+refs/tags/*:refs/tags/*'
       - uses: ./.github/actions/setup-pixi
         with:
           environment: py315
